@@ -1,7 +1,10 @@
 #include <iostream>
 #include <string>
+#include <iomanip>
 #include <cstdlib>
 #include <random>
+#include <thread>
+#include <chrono>
 using namespace std;
 
 const int inflow = 6; //set water inflow to tank
@@ -41,18 +44,32 @@ class Sensor{
         }
         virtual double read() = 0;
         virtual ~Sensor() {}
-};
-
+    };
+    
 class LevelSensor: public Sensor{
-    private:
+        private:
         Tank* tank;
+        //random_device rd;       to get random value from hardware
+        mt19937 gen;      //initialize the generator, mersenne twister pseudo-random generator
+        uniform_real_distribution<double> distr;     //this initializes the random range for engine, later can use distr(gen) func to generate random numbers
     public:
-        LevelSensor(Tank* t) : Sensor("Level Sensor"){
-            tank=t;
-        }
+        LevelSensor(Tank* t) : Sensor("Level Sensor"), tank(t), gen(random_device{}()), distr(-1.5, 1.5){
+        }   //initialize everything. sensor="level sensor", tank=t, distr=range -1.5 to 1.5
+        // gen=random_device{} name variable ni diya sidha value dedi (like in the rest of the initializer list)
+        // {} k agy jo () hai wo aik random number pull kr leta hai, rd() se b rd object and () number pull krke return krdeta tha
+        //random_device rd; makes a named device object, rd() calls it and gives back one random number (it doesn't store it in rd), random_device{}() is the same thing, but the object has no name and disappears right after giving the number. So gen(random_device{}()) means "seed gen with that number".
         double read() override {
-            int noise
-            return tank->getLevel() + 
+            double noise = distr(gen);
+            double result = tank->getLevel() + noise;
+            if (result>100)
+            {
+                result=100;      //clamp to 100 incase of overflow to avoid errors in simulation
+            }
+            if (result<0)
+            {
+                result=0;        //clamp 0 to avoid negative(impossible) values during simulation
+            }
+            return result;
         }
 };
 
@@ -64,13 +81,13 @@ class Actuator{
             on = false;
         }
         virtual void turnOn(){
-            //here
+            on = true;
         }
         virtual void turnOff(){
-            //here
+            on = false;
         }
         bool isOn(){
-            //here
+            return on;
         }
         virtual string getName() = 0;
 };
@@ -78,7 +95,7 @@ class Actuator{
 class Pump: public Actuator{
     public:
     string getName() override {             //why Pump shows only getName(), cuz it inherits everything else from Actuator and only overrides what it must.
-                //here
+                return "Pump";
             }
 };
 
@@ -92,7 +109,15 @@ class Controller{
             highLimit=hi;
         }
         void control(double level, Actuator& a){
-            //here
+            if(level<=lowLimit){
+                a.turnOn();     return;
+            }
+            else if(level>=highLimit){
+                a.turnOff();    return;
+            }
+            else{
+                return;
+            }
         }
 };
     
@@ -107,24 +132,45 @@ class Plant{
         int tick;
         double lastReading;
     public:
-        Plant() : tank(55), sensor(&tank), ctrl(10, 90), usage(2), tick(0), lastReading(0) {
-            //here
+        Plant() : tank(55), sensor(&tank), ctrl(15, 90), usage(2), tick(0), lastReading(0) {
+            //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
-            //here
+            tick += 1;
+            lastReading = sensor.read();
+            ctrl.control(lastReading, pump);    //sensor se li wi reading controller ko pass karengy
+            tank.update(pump.isOn(), usage);
         }
         void display(){
-            //here
+            int filled = static_cast<int> (tank.getLevel()/10);    //convert reading into an int in parts of 10
+            cout<<"\n\n\t\tCurrent tick: "<<tick<<endl;
+            cout<<"\tReading from sensor: "<<lastReading<<"%"; cout<<fixed<<setprecision(1);
+            cout<<"\tTrue reading from tank: "<<tank.getLevel()<<"%"<<endl;
+            cout<<"Pump name: "<<pump.getName()<<endl;
+            cout<<"Pump status: "<< (pump.isOn()? "ON" : "OFF") <<endl; //0 1 k hisab se off on print
+            cout<<"\t_____________"<<endl;
+            for(int i=0; i<(10-filled);i++){
+                cout<<"\t|           |"<<endl;
+            }
+            for(int i=0; i<filled; i++){    
+                cout<<"\t|00000000000|"<<endl;
+            }
+            cout<<"\t_____________"<<endl;
         }
 };
 
 int main(){
-    random_device rd;       //to get random value from hardware
-    mt19937 gen(rd());      //initialize the generator
-    uniform_real_distribution<double> distr(-1.5, 1.5);
+    Plant waterReservoirPlant;
+    int ticks=60;
+    for(int i=0; i<ticks; i++){
+        waterReservoirPlant.step();
+        system("cls");      //clear screen for each frame
+        waterReservoirPlant.display();
+        this_thread::sleep_for(chrono::milliseconds(700));
+    }
 
-    //ummm must fix this tommorrow, random device ko kisi class me hona chye definitely
-    //so yea will see agar UML me bhi change krke dalna para kuch to
+    //add the ascii dashboard from tank idea.txt file 
+    //then move onto the next stage
 
     system("pause");
     return 0;
