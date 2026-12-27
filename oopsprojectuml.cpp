@@ -120,7 +120,6 @@ class Controller{
             }
         }
 };
-    
 
 class Plant{
     private:
@@ -143,34 +142,109 @@ class Plant{
         }
         void display(){
             int filled = static_cast<int> (tank.getLevel()/10);    //convert reading into an int in parts of 10
+            cout<<fixed<<setprecision(1);
             cout<<"\n\n\t\tCurrent tick: "<<tick<<endl;
-            cout<<"\tReading from sensor: "<<lastReading<<"%"; cout<<fixed<<setprecision(1);
+            cout<<"\tReading from sensor: "<<lastReading<<"%"; 
             cout<<"\tTrue reading from tank: "<<tank.getLevel()<<"%"<<endl;
             cout<<"Pump name: "<<pump.getName()<<endl;
             cout<<"Pump status: "<< (pump.isOn()? "ON" : "OFF") <<endl; //0 1 k hisab se off on print
-            cout<<"\t_____________"<<endl;
-            for(int i=0; i<(10-filled);i++){
-                cout<<"\t|           |"<<endl;
+            cout<<"\t\t\t\t\t\t    WATER STORAGE TANK"<<endl;
+            cout<<"\t\t\t\t\t\t\t_________"<<endl;
+            cout<<"\t\t\t\t\t\t  ______|_______|______"<<endl;
+            for(int i=0; i<10;i++){
+                if(i==0){
+                    if(filled>=9)
+                        cout<<"\t\t\t\t\t       .-'~^~^~^~^~^~^~^~^~^~^~'-."<<endl;
+                    else
+                        cout<<"\t\t\t\t\t       .-'                     '-."<<endl;
+                }
+                if(i==1){
+                    if(filled<8)
+                        cout<<"\t\t\t\t\t    ..'                           '..----- MAX"<<endl;
+                    else if(filled==8)
+                        cout<<"\t\t\t\t\t    ..'~^~^~^~^~^~^~^~^~^~^~^~^~^~'..----- MAX"<<endl;
+                    else
+                        cout<<"\t\t\t\t\t    ..'~-~-~-~-~-~-~-~-~-~-~-~-~-~'..----- MAX"<<endl;
+                }
+                if(i==2){
+                    if(filled<7)
+                        cout<<"\t\t\t\t\t   //                               \\\\"<<endl;
+                    else if(filled==7)
+                        cout<<"\t\t\t\t\t   //~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~\\\\"<<endl;
+                    else    
+                        cout<<"\t\t\t\t\t   //~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~\\\\"<<endl;
+                }
+                if(i==3){
+                    if(filled<6)
+                        cout<<"\t\t\t\t\t   ||                                ||"<<endl;
+                        else if(filled==6)
+                        cout<<"\t\t\t\t\t   ||~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^||"<<endl;
+                        else    
+                        cout<<"\t\t\t\t\t   ||~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-||"<<endl;
+                }
+                if(i==4){
+                    if(filled<5)
+                        cout<<"\t\t\t\t\t   ||                                ||"<<endl;
+                        else if(filled==5)
+                        cout<<"\t\t\t\t\t   ||~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^||"<<endl;
+                        else    
+                        cout<<"\t\t\t\t\t   ||~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-||"<<endl;
+                }
+                if(i==5){
+                    if(filled<4)
+                        cout<<"\t\t\t\t\t   ||                                ||"<<endl;
+                        else if(filled==4)
+                        cout<<"\t\t\t\t\t   ||~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^||"<<endl;
+                        else    
+                        cout<<"\t\t\t\t\t   ||~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-||"<<endl;
+                }
+                if(i==6){
+                    if(filled<3)
+                        cout<<"\t\t\t\t\t   ||                                ||"<<endl;
+                        else if(filled==3)
+                        cout<<"\t\t\t\t\t   ||~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^||"<<endl;
+                        else    
+                        cout<<"\t\t\t\t\t   ||~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-||"<<endl;
+                }
+                if(i==7){
+                    if(filled<2)
+                        cout<<"\t\t\t\t\t   ||                                ||"<<endl;
+                        else if(filled==2)
+                        cout<<"\t\t\t\t\t   ||~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^||"<<endl;
+                        else    
+                        cout<<"\t\t\t\t\t   ||~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-||"<<endl;
+                }
+                if(i==8){
+                    if(filled<1)
+                        cout<<"\t\t   ,gPPRg,          __     \\\\                               //"<<endl;
+                    else if(filled==1)
+                        cout<<"\t\t   ,gPPRg,          __     \\\\~^~^~^~^~^~^~^~^~^~^~^~^~^~^~^~//"<<endl;
+                    else    
+                        cout<<"\t\t   ,gPPRg,          __     \\\\~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~//"<<endl;
+                }
+                if(i==9){
+                    if(filled<0)
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.                           .''---- MIN"<<endl;
+                    else if(filled==0)
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~^~^~^~^~^~^~^~^~^~^~^~^~^~.''---- MIN"<<endl;
+                    else
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~-~-~-~-~-~-~-~-~-~-~-~-~-~.''---- MIN"<<endl;
+                }
             }
-            for(int i=0; i<filled; i++){    
-                cout<<"\t|00000000000|"<<endl;
-            }
-            cout<<"\t_____________"<<endl;
+            cout<<"\t\t  Yb     dP~~~~~~~~[__]~~~~~~~'-._______________________.-'"<<endl;
+            cout<<"\t\t  /\"8ggg8\"\\"<<endl<<"\t\t    PUMP\t  VALVE"<<endl;
         }
 };
 
 int main(){
     Plant waterReservoirPlant;
-    int ticks=60;
+    int ticks=95;
     for(int i=0; i<ticks; i++){
         waterReservoirPlant.step();
         system("cls");      //clear screen for each frame
         waterReservoirPlant.display();
         this_thread::sleep_for(chrono::milliseconds(700));
     }
-
-    //add the ascii dashboard from tank idea.txt file 
-    //then move onto the next stage
 
     system("pause");
     return 0;
