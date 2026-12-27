@@ -131,12 +131,12 @@ class Plant{
         int tick;
         double lastReading;
     public:
-        Plant() : tank(55), sensor(&tank), ctrl(15, 90), usage(2), tick(0), lastReading(0) {
+        Plant() : tank(0), sensor(&tank), ctrl(15, 90), usage(2), tick(0), lastReading(0) {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
             tick += 1;
-            lastReading = sensor.read();
+            lastReading = sensor.read();        //the sensor reading is one tick old because of sampling delay just like how real sensor works
             ctrl.control(lastReading, pump);    //sensor se li wi reading controller ko pass karengy
             tank.update(pump.isOn(), usage);
         }
@@ -223,22 +223,37 @@ class Plant{
                         cout<<"\t\t   ,gPPRg,          __     \\\\~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~//"<<endl;
                 }
                 if(i==9){
-                    if(filled<0)
-                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.                           .''---- MIN"<<endl;
-                    else if(filled==0)
-                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~^~^~^~^~^~^~^~^~^~^~^~^~^~.''---- MIN"<<endl;
+                    if(tank.getLevel()==0)      //truly empty tank
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.                           .''---- MIN";
+                    else if(filled==0)          //filled==0 only when level of tank is between 0 and 10
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~^~^~^~^~^~^~^~^~^~^~^~^~^~.''---- MIN";
                     else
-                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~-~-~-~-~-~-~-~-~-~-~-~-~-~.''---- MIN"<<endl;
+                        cout<<"\t\t  dP'   `Yb~~~~~~~~[//]~~~~~''.~-~-~-~-~-~-~-~-~-~-~-~-~-~.''---- MIN";
+                    if(pump.isOn()){                //condition to show pump animation
+                        for(int j=0; j<49; j++)     //49 counts back to pump and opens it
+                            cout<<"\b";         //backspace to pump jidr h
+                        cout<<"  ";
+                        for(int k=0; k<17; k++)     //17 counts back from 49+2 (spaces) to spaces inside pump and fills it
+                            cout<<"\b";
+                        cout<<"~@~";
+            }
+                    cout<<endl;
                 }
             }
-            cout<<"\t\t  Yb     dP~~~~~~~~[__]~~~~~~~'-._______________________.-'"<<endl;
+            cout<<"\t\t  Yb     dP~~~~~~~~[__]~~~~~~~'-._______________________.-'";
+            if(pump.isOn()){                //condition to show pump animation
+                for(int i=0; i<55; i++)     //55 counts back to empty insidde pump and fills it
+                    cout<<"\b";         //backspace to pump jidr h
+                cout<<"b~@~d";
+            }
+            cout<<endl;
             cout<<"\t\t  /\"8ggg8\"\\"<<endl<<"\t\t    PUMP\t  VALVE"<<endl;
         }
 };
 
 int main(){
     Plant waterReservoirPlant;
-    int ticks=95;
+    int ticks=60;
     for(int i=0; i<ticks; i++){
         waterReservoirPlant.step();
         system("cls");      //clear screen for each frame
