@@ -261,6 +261,12 @@ int main(){
         this_thread::sleep_for(chrono::milliseconds(700));
     }
 
+    // TODO (tomorrow): 
+// 1. Write the Filter class, then add the Filter member to Plant (initializer list: Filter(5)).
+// 2. step(): update tank -> read sensor -> filter.add -> if isReady, controller decides.
+// 3. display(): show raw reading, filtered average, and true level; if !isReady, show a "warming up" standby message.
+// 4. Dashboard: draw bounding boxes around the headings and data (fixed width, pad numbers with setw).
+
     system("pause");
     return 0;
 }
