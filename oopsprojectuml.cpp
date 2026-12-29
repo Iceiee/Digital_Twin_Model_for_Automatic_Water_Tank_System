@@ -5,6 +5,7 @@
 #include <random>
 #include <thread>
 #include <chrono>
+#include<queue>
 using namespace std;
 
 const int inflow = 6; //set water inflow to tank
@@ -121,24 +122,54 @@ class Controller{
         }
 };
 
+class Filter{
+    private:
+        queue <double> readings;
+        int size;
+        double sum;
+    public:
+        Filter(int n): sum(0) {
+            size = n;
+        }
+        void add (double value){
+            readings.push(value);
+            sum += readings.back();
+            if(readings.size()>size){
+                sum -= readings.front();
+                readings.pop();
+            }
+        }
+        double getAverage(){
+            if(readings.size()==0)      return 0;
+            return sum/(static_cast <double> (readings.size()));
+        }
+        bool isReady(){
+            if(readings.size()<size)   return false;    
+            return true;
+        }
+    };
+
 class Plant{
     private:
         Tank tank;
         LevelSensor sensor;
         Pump pump;
         Controller ctrl;
+        Filter filter;
         double usage;
         int tick;
         double lastReading;
     public:
-        Plant() : tank(0), sensor(&tank), ctrl(15, 90), usage(2), tick(0), lastReading(0) {
+        Plant() : tank(10), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0) {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
             tick += 1;
-            lastReading = sensor.read();        //the sensor reading is one tick old because of sampling delay just like how real sensor works
-            ctrl.control(lastReading, pump);    //sensor se li wi reading controller ko pass karengy
             tank.update(pump.isOn(), usage);
+            lastReading = sensor.read();        
+            filter.add(lastReading);
+            if(filter.isReady())
+                ctrl.control(filter.getAverage(), pump);    //sensor se li wi reading controller ko pass karengy
         }
         void display(){
             int filled = static_cast<int> (tank.getLevel()/10);    //convert reading into an int in parts of 10
@@ -146,6 +177,15 @@ class Plant{
             cout<<"\n\n\t\tCurrent tick: "<<tick<<endl;
             cout<<"\tReading from sensor: "<<lastReading<<"%"; 
             cout<<"\tTrue reading from tank: "<<tank.getLevel()<<"%"<<endl;
+            if(filter.isReady()){
+                cout<<"\n\tFiltered reading: (As passed to the controller) "<<filter.getAverage()<<"%"<<endl;
+                cout<<"Controller: ACTIVE\n";
+            }
+            else{
+                cout<<"\t\t\tPlease standby while the plant is warming up...\n";
+                cout<<"\t\t\tInitial reading data is being observed..."<<endl;
+                cout<<"Controller: STANDBY\n";
+            }
             cout<<"Pump name: "<<pump.getName()<<endl;
             cout<<"Pump status: "<< (pump.isOn()? "ON" : "OFF") <<endl; //0 1 k hisab se off on print
             cout<<"\t\t\t\t\t\t    WATER STORAGE TANK"<<endl;
@@ -154,17 +194,17 @@ class Plant{
             for(int i=0; i<10;i++){
                 if(i==0){
                     if(filled>=9)
-                        cout<<"\t\t\t\t\t       .-'~^~^~^~^~^~^~^~^~^~^~'-."<<endl;
+                        cout<<"\t\t\t\t\t       .-'~^~^~^~^~^~^~^~^~^~^~'-.----- MAX"<<endl;
                     else
-                        cout<<"\t\t\t\t\t       .-'                     '-."<<endl;
+                        cout<<"\t\t\t\t\t       .-'                     '-.----- MAX"<<endl;
                 }
                 if(i==1){
                     if(filled<8)
-                        cout<<"\t\t\t\t\t    ..'                           '..----- MAX"<<endl;
+                        cout<<"\t\t\t\t\t    ..'                           '.."<<endl;
                     else if(filled==8)
-                        cout<<"\t\t\t\t\t    ..'~^~^~^~^~^~^~^~^~^~^~^~^~^~'..----- MAX"<<endl;
+                        cout<<"\t\t\t\t\t    ..'~^~^~^~^~^~^~^~^~^~^~^~^~^~'.."<<endl;
                     else
-                        cout<<"\t\t\t\t\t    ..'~-~-~-~-~-~-~-~-~-~-~-~-~-~'..----- MAX"<<endl;
+                        cout<<"\t\t\t\t\t    ..'~-~-~-~-~-~-~-~-~-~-~-~-~-~'.."<<endl;
                 }
                 if(i==2){
                     if(filled<7)
@@ -253,20 +293,13 @@ class Plant{
 
 int main(){
     Plant waterReservoirPlant;
-    int ticks=60;
+    int ticks=100;
     for(int i=0; i<ticks; i++){
         waterReservoirPlant.step();
         system("cls");      //clear screen for each frame
         waterReservoirPlant.display();
         this_thread::sleep_for(chrono::milliseconds(700));
     }
-
-    // TODO (tomorrow): 
-// 1. Write the Filter class, then add the Filter member to Plant (initializer list: Filter(5)).
-// 2. step(): update tank -> read sensor -> filter.add -> if isReady, controller decides.
-// 3. display(): show raw reading, filtered average, and true level; if !isReady, show a "warming up" standby message.
-// 4. Dashboard: draw bounding boxes around the headings and data (fixed width, pad numbers with setw).
-
     system("pause");
     return 0;
 }

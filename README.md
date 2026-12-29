@@ -52,8 +52,8 @@ The UML class diagram is provided in documents.
 - [x] Stage 1: basic simulation (tank, sensor, pump, controller)
 - [x] UML class diagram
 - [X] Stage 2: sensor noise, `Plant` class, ASCII dashboard
-- [ ] Stage 3: menu (start, stop, set limits), file logging, alarms
-- [ ] Data structures: queue/vector for sensor readings (moving average), linked list for alarm log
+- [X] Stage 3: data filteration step (using queue) 
+- [ ] Stage 4: menu (start, stop, set limits), file logging, alarm log (using vector)
 
 ## Build and Run
 
