@@ -5,7 +5,9 @@
 #include <random>
 #include <thread>
 #include <chrono>
-#include<queue>
+#include <queue>
+#include <vector>
+#include <fstream>
 using namespace std;
 
 const int inflow = 6; //set water inflow to tank
@@ -149,6 +151,81 @@ class Filter{
         }
     };
 
+class Alarm{
+    private:
+        int tick;
+        string type;
+        double level;
+    public:
+        Alarm(int t, string ty, double l){
+            tick = t;
+            type = ty;
+            level = l;
+        }
+        int getTick(){
+            return tick;
+        }
+        string getType(){
+            return type;
+        }
+        double getLevel(){
+            return level;
+        }
+};
+
+class AlarmLog{
+    private:
+        vector <Alarm> alarms;
+    public:
+        void add (Alarm a){
+            alarms.push_back(a);
+        }
+        int getCount(){
+            return alarms.size();
+        }
+        int countByType (string ty){
+            int count = 0;
+            for (int i=0; i< alarms.size(); i++){
+                if (alarms[i].getType() == ty){
+                    count++;
+                }
+            }
+            return count;
+        }
+        void display(){
+            for (int i=0; i<alarms.size(); i++){
+                cout<<"Tick: "<<alarms[i].getTick()<<endl;
+                cout<<"Type: "<<alarms[i].getType()<<endl;
+                cout<<"Level: "<<alarms[i].getLevel()<<endl;
+            }
+        }
+};
+
+class Logger{
+    private:
+        ofstream file;
+    public:
+        Logger(string filename){
+            file.open(filename , ios::app);
+        }
+        ~Logger(){
+            file.close();
+        }
+        void logAlarm (Alarm a){
+            if(file.is_open()){
+                file<<"------start of report------"<<endl;
+                file<<"Tick no: "<<a.getTick()<<endl;
+                file<<"Alarm type: "<<a.getType();
+                file<<"Level: "<<a.getLevel();
+                file<<"------end of report------"<<endl<<endl<<endl;
+            }
+            else{
+                cout<<"Error opening log file";
+            }
+        }
+};
+
+
 class Plant{
     private:
         Tank tank;
@@ -159,8 +236,12 @@ class Plant{
         double usage;
         int tick;
         double lastReading;
+        AlarmLog alarmLog;
+        Logger logger;
+        bool lowAlarmActive;
+        bool highAlarmActive;
     public:
-        Plant() : tank(10), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0) {
+        Plant() : tank(10), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv") {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
