@@ -11,6 +11,8 @@
 using namespace std;
 
 const int inflow = 6; //set water inflow to tank
+const double highAlarmTrigger = 90;
+const double lowAlarmTrigger = 10;
 
 class Tank{
     private:
@@ -194,6 +196,7 @@ class AlarmLog{
         }
         void display(){
             for (int i=0; i<alarms.size(); i++){
+                cout<<endl;
                 cout<<"Tick: "<<alarms[i].getTick()<<endl;
                 cout<<"Type: "<<alarms[i].getType()<<endl;
                 cout<<"Level: "<<alarms[i].getLevel()<<endl;
@@ -206,21 +209,35 @@ class Logger{
         ofstream file;
     public:
         Logger(string filename){
+            ifstream fileCheck;
+            bool needsHeader = false;
+            fileCheck.open(filename);
+            if(!fileCheck.is_open()){
+                needsHeader = true;
+            }
+            else if(fileCheck.peek()==EOF){
+                needsHeader = true;
+            }
+            fileCheck.close();
             file.open(filename , ios::app);
+            if(file.is_open()){
+                file<<fixed<<setprecision(1);
+                if(needsHeader){
+                    file<<"Tick,Type,Level"<<endl;
+                }
+            }
+            else{
+                cout<<"Error opening log file";
+            }
         }
         ~Logger(){
             file.close();
         }
         void logAlarm (Alarm a){
             if(file.is_open()){
-                file<<"------start of report------"<<endl;
-                file<<"Tick no: "<<a.getTick()<<endl;
-                file<<"Alarm type: "<<a.getType();
-                file<<"Level: "<<a.getLevel();
-                file<<"------end of report------"<<endl<<endl<<endl;
-            }
-            else{
-                cout<<"Error opening log file";
+                file<<a.getTick()<<",";
+                file<<a.getType()<<",";
+                file<<a.getLevel()<<endl;
             }
         }
 };
@@ -241,12 +258,32 @@ class Plant{
         bool lowAlarmActive;
         bool highAlarmActive;
     public:
-        Plant() : tank(10), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv") {
+        Plant() : tank(100), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv"), lowAlarmActive(false), highAlarmActive(false) {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
             tick += 1;
             tank.update(pump.isOn(), usage);
+            if(tank.getLevel() > highAlarmTrigger){
+                if(!highAlarmActive){
+                    Alarm a(tick, "HIGH_LEVEL", tank.getLevel());
+                    alarmLog.add(a);
+                    logger.logAlarm(a);
+                }
+                highAlarmActive = true;
+            }
+            else
+                highAlarmActive = false;
+            if(tank.getLevel() < lowAlarmTrigger){
+                if(!lowAlarmActive){
+                    Alarm a(tick, "LOW_LEVEL", tank.getLevel());
+                    alarmLog.add(a);
+                    logger.logAlarm(a);
+                }
+                lowAlarmActive = true;
+            }
+            else
+                lowAlarmActive = false;
             lastReading = sensor.read();        
             filter.add(lastReading);
             if(filter.isReady())
@@ -374,7 +411,7 @@ class Plant{
 
 int main(){
     Plant waterReservoirPlant;
-    int ticks=100;
+    int ticks=20;
     for(int i=0; i<ticks; i++){
         waterReservoirPlant.step();
         system("cls");      //clear screen for each frame
