@@ -53,7 +53,7 @@ The UML class diagram is provided in documents.
 - [x] UML class diagram
 - [X] Stage 2: sensor noise, `Plant` class, ASCII dashboard
 - [X] Stage 3: data filteration step (using queue) 
-- [ ] Stage 4: menu (start, stop, set limits), file logging, alarm log (using vector)
+- [X] Stage 4: menu (start, stop, set limits), file logging, alarm log (using vector)
 
 ## Build and Run
 
