@@ -1,3 +1,13 @@
+/* =~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~
+ *  PROJECT NAME: // DIGITAL TWIN MODEL FOR AUTOMATIC WATER TANK SYSTEM
+ *  ---------------------------------------------------------------------------
+ *  Author : Misbah Kanwal / @Iceiee
+ *  Build  : 3rd Sem Project
+ *  Co : Shameer Hasan Riar and Anas Ahmed
+ * =~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~=~ */
+
+
+
 #include <iostream>
 #include <string>
 #include <iomanip>
@@ -8,6 +18,8 @@
 #include <queue>
 #include <vector>
 #include <fstream>
+#include <limits>
+#include <conio.h>
 using namespace std;
 
 const int inflow = 6; //set water inflow to tank
@@ -37,6 +49,9 @@ class Tank{
             {
                 level=0;        //clamp lvll to 0 to avoid negative(impossible) values during simulation
             }
+        }
+        void setLevel(double l){
+            level = l;
         }
 };
 
@@ -124,6 +139,14 @@ class Controller{
                 return;
             }
         }
+        bool setLimits(double lo, double hi){
+            if(lo<=0 && hi>=100 && lo<hi){
+                lowLimit = lo;
+                highLimit = hi;
+                return true;
+            }
+            return false;
+        }
 };
 
 class Filter{
@@ -150,6 +173,12 @@ class Filter{
         bool isReady(){
             if(readings.size()<size)   return false;    
             return true;
+        }
+        void clear(){
+            while (!readings.empty()){
+                readings.pop();
+            }
+            sum = 0;
         }
     };
 
@@ -258,7 +287,7 @@ class Plant{
         bool lowAlarmActive;
         bool highAlarmActive;
     public:
-        Plant() : tank(100), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv"), lowAlarmActive(false), highAlarmActive(false) {
+        Plant() : tank(55), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv"), lowAlarmActive(false), highAlarmActive(false) {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
@@ -407,17 +436,182 @@ class Plant{
             cout<<endl;
             cout<<"\t\t  /\"8ggg8\"\\"<<endl<<"\t\t    PUMP\t  VALVE"<<endl;
         }
+        bool setUsage(double u){
+            if(u>=0 && u<=100){
+                usage = u;
+                return true;
+            }
+            return false;
+        }
+        bool setLimits(double lo, double hi){
+            return ctrl.setLimits(lo, hi);
+        }
+        void showAlarms(){
+            if(alarmLog.getCount() == 0){
+                cout<<"Log is empty! :)"<<endl;
+                return;
+            }
+            cout<<"\n\t\tAlarm Log:"<<endl;
+            alarmLog.display();
+            cout<<"Total Alarms: "<<alarmLog.getCount()<<endl;
+            cout<<"Low Level Alarms: "<<alarmLog.countByType("LOW_LEVEL")<<endl;
+            cout<<"High Level Alrams: "<<alarmLog.countByType("HIGH_LEVEL")<<endl;
+            cout<<endl;
+        }
+        void reset(){
+            tank.setLevel(55);
+            ctrl.setLimits(15, 80);
+            filter.clear();
+            usage = 2;
+            tick = 0;
+            lastReading = 0;
+            lowAlarmActive = false;
+            highAlarmActive = false;
+            pump.turnOff();
+        }
+};
+
+class Menu{
+    private:
+        Plant plant;
+        void showMenu(){
+            cout<<"\n\n\n\n\t.----------------------------------------------------------------------------------------------------------."<<endl;
+            cout<<"\t|\t\t\tWelcome to Digital Twin Model for Automatic Water Tank System!                     |"<<endl;
+            cout<<"\t+----------------------------------------------------------------------------------------------------------+"<<endl;
+            cout<<"\t|                                                                                                          |"<<endl;
+            cout<<"\t|\t\t\t\tMenu:                                                                      |"<<endl;
+            cout<<"\t|                                                                                                          |"<<endl;
+            cout<<"\t|\t\t\t\t1. Run simulation                                                          |"<<endl;
+            cout<<"\t|\t\t\t\t2. Change limits                                                           |"<<endl;
+            cout<<"\t|\t\t\t\t3. Change water usage                                                      |"<<endl;
+            cout<<"\t|\t\t\t\t4. View alarm log and totals                                               |"<<endl;
+            cout<<"\t|\t\t\t\t5. Reset plant                                                             |"<<endl;
+            cout<<"\t|\t\t\t\t6. Exit                                                                    |"<<endl;
+            cout<<"\t|                                                                                                          |"<<endl;
+            cout<<"\t'----------------------------------------------------------------------------------------------------------'\n"<<endl;
+        }
+        void runSimulation(){
+            int ticks = readInt("\n\tEnter the number of simulation ticks: ");
+            if(ticks<=0){
+                cout<<"Please enter valid amount of ticks!"<<endl;
+                waitForKey();
+                return;
+            }
+            for(int i=0; i<ticks; i++){
+                plant.step();
+                system("cls");      //clear screen for each frame
+                plant.display();
+                this_thread::sleep_for(chrono::milliseconds(700));
+            }
+            waitForKey();
+        }
+        void changeLimits(){
+            double l, h;
+            l=readDouble("\n\tEnter new low tank limit: ");
+            h=readDouble("\n\tEnter new high tank limit: ");
+            if(plant.setLimits(l, h)){
+                cout<<"\nNew limits successfully set!"<<endl;
+                cout<<"New low limit: "<<l<<"%"<<endl;
+                cout<<"New high limit: "<<h<<"%"<<endl;
+            }
+            else{
+                cout<<"Invalid! Enter a valid limit!"<<endl;
+            }
+            waitForKey();
+        }
+        void changeUsage(){
+            double newUsage;
+            newUsage=readDouble("\n\tEnter new water usage: ");
+            if(plant.setUsage(newUsage)){
+                cout<<"\nNew usage successfully set!"<<endl;
+                cout<<"New Usage: "<<newUsage<<"%"<<endl;
+            }
+            else{
+                cout<<"Invalid! Enter a valid usage!"<<endl;
+            }
+            waitForKey();
+        }
+        int readInt(string prompt){
+            int value;
+            while(true){
+                cout<<prompt;
+                cin>>value;
+                if(cin.fail()){
+                    cin.clear();
+                    //Discard everything in the buffer up to the newline
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    cout<<"Invalid input. Please try again!"<<endl;
+                }
+                else{
+                    // Clear any extra trailing characters (like "42abc")
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    return value;
+                }
+            }
+        }
+        double readDouble(string prompt){
+            double value;
+            while(true){
+                cout<<prompt;
+                cin>>value;
+                if(cin.fail()){
+                    cin.clear();
+                    //Discard everything in the buffer up to the newline
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    cout<<"Invalid input. Please try again!"<<endl;
+                }
+                else{
+                    // Clear any extra trailing characters (like "42abc")
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    return value;
+                }
+            }
+        }
+        void waitForKey(){
+            cout<<"\n\tPress ANY KEY to continue...";
+            getch();
+        }
+    public:
+        Menu(){
+        }
+        void run(){
+            int choice;
+            while(true){
+                system("cls");
+                showMenu();
+                choice = readInt("\tChoose your option: ");
+                switch(choice){
+                case 1:
+                    runSimulation();
+                    break;
+                case 2:
+                    changeLimits();
+                    break;
+                case 3:
+                    changeUsage();
+                    break;
+                case 4:
+                    plant.showAlarms();
+                    break;
+                case 5:
+                    plant.reset();
+                    cout<<"\n\tPlant reset successfully!"<<endl;
+                    waitForKey();
+                    break;
+                case 6:
+                    cout<<"\n\tExiting now! Thank you for using my digital twin :)\n\n"<<endl;
+                    return;
+                default:
+                    cout<<"\n\tInvalid option! Please select from given options."<<endl;
+                    waitForKey();
+                }
+            }
+        }
 };
 
 int main(){
-    Plant waterReservoirPlant;
-    int ticks=20;
-    for(int i=0; i<ticks; i++){
-        waterReservoirPlant.step();
-        system("cls");      //clear screen for each frame
-        waterReservoirPlant.display();
-        this_thread::sleep_for(chrono::milliseconds(700));
-    }
-    system("pause");
+    Menu menu;
+    menu.run();    
+//    system("pause");
     return 0;
 }
