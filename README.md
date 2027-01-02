@@ -1,71 +1,100 @@
-# Digital Twin Model for Automated Water Tank System
+# Digital Twin Model for Automatic Water Tank System
 
 *A console-based simulation in C++ using Object-Oriented Programming and Data Structures*
 
 ## Abstract
 
-This project is a software-based **digital twin** of an automated water tank, like the tank level control used in water treatment plants. No hardware is used. The program simulates the tank, a level sensor and a pump, and an automatic controller keeps the water level between a low and a high limit.
+This project is a software-based **digital twin** of an automatic water tank, like the tank level control used in water treatment plants. No hardware is used: the program simulates the tank, a noisy level sensor and a pump, and an automatic controller keeps the water level between a low and a high limit.
 
-The aim is to show core OOP concepts (inheritance, abstraction, polymorphism, composition) in a small, realistic engineering system.
+A moving-average filter smooths the sensor noise, an alarm system records abnormal levels, and every alarm is saved to a CSV file. A menu lets the user run the simulation, change the limits and water usage, view the alarm log and reset the plant.
+
+The aim is to show core OOP concepts (inheritance, abstraction, polymorphism, composition) and basic data structures (queue, vector) in a small, realistic engineering system.
 
 ## Working Principle
 
 Each simulation step (tick) does the following:
 
-1. The **sensor** reads the tank's water level (with a little noise).
-2. The **controller** compares the reading with its limits and switches the **pump** ON or OFF.
-3. The **tank** updates its level based on the pump state and water usage.
-4. The **plant** displays the current state on the console.
+1. The **tank** updates its level from the pump state and the water usage.
+2. The **sensor** reads the tank level, adding a small random noise.
+3. The **filter** (a queue) keeps the last few readings and averages them.
+4. Once the filter is full, the **controller** compares the average with its limits and switches the **pump** ON or OFF. Until then the controller stays on standby.
+5. The **plant** checks the true level against the alarm levels and records any new alarm.
+6. The plant displays the current state on the console.
 
-The controller only sees the sensor's reading, never the tank's true level, as in a real control systemm.
+The controller only sees the filtered sensor reading, never the tank's true level, as in a real control system.
 
 ## Class Design
 
-|       Class     |          Type          |                           Responsibility                                      |
-|-----------------|------------------------|-------------------------------------------------------------------------------|
-|       `Tank`    |         Concrete       |                   Stores and updates the true water level                     |
-|     `Sensor`    |      Abstract base     |                     Interface for all sensors (`read()`)                      |
-|   `LevelSensor` |  Derived from `Sensor` |                      Reads the tank level and adds noise                      |
-|    `Actuator`   |      Abstract base     | Interface for on/off devices (`turnOn()`, `turnOff()`, `isOn()`, `getName()`) |
-|      `Pump`     | Derived from `Actuator`|                                 Fills the tank                                |
-|    `Controller` |        Concrete        |                   Switches an actuator using low/high limits                  |
-|      `Plant`    |        Concrete        |                   Owns all components and runs the simulation                 |
+| Class | Type | Responsibility |
+|---|---|---|
+| `Tank` | Concrete | Stores and updates the true water level |
+| `Sensor` | Abstract base | Interface for all sensors (`read()`) |
+| `LevelSensor` | Derived from `Sensor` | Reads the tank level and adds random noise |
+| `Actuator` | Abstract base | Interface for on/off devices (`turnOn()`, `turnOff()`, `isOn()`, `getName()`) |
+| `Pump` | Derived from `Actuator` | Fills the tank |
+| `Controller` | Concrete | Switches an actuator using low/high limits |
+| `Filter` | Concrete | Moving average of the last N readings (uses `queue`) |
+| `Alarm` | Concrete | One alarm event: tick, type and level |
+| `AlarmLog` | Concrete | Stores all alarms (uses `vector`) and counts them by type |
+| `Logger` | Concrete | Writes alarms to a CSV file |
+| `Plant` | Concrete | Owns all components and runs the simulation |
+| `Menu` | Concrete | Owns the plant and provides the user interface |
 
 **Relationships**
 
 - **Inheritance:** `LevelSensor` is a `Sensor`; `Pump` is an `Actuator`
 - **Association:** `LevelSensor` uses `Tank`; `Controller` controls an `Actuator`
-- **Composition:** `Plant` has a `Tank`, `LevelSensor`, `Pump` and `Controller`
+- **Composition:** `Plant` has a `Tank`, `LevelSensor`, `Pump`, `Controller`, `Filter`, `AlarmLog` and `Logger`; `Menu` has a `Plant`
+- **Dependency:** `Plant` creates `Alarm` objects; `AlarmLog` stores them and `Logger` writes them
 
-The UML class diagram is provided in documents.
+### UML Class Diagram
 
-## OOP Concepts Demonstrated
+![UML class diagram](docs/uml.png)
+
+## Features
+
+- Automatic level control with a low and a high limit (defaults: 15% and 80%)
+- Sensor noise and a 4-reading moving-average filter, with a warm-up period before the controller acts
+- ASCII dashboard showing the tank, the water level and the pump
+- Alarm system: `LOW_LEVEL` below 10% and `HIGH_LEVEL` above 90%, each logged once per incident
+- Alarm log saved to `log.csv` (columns: `Tick,Type,Level`), appended on every run
+- Menu: run the simulation, change the limits, change the water usage, view the alarm log and totals, reset the plant
+- Input validation for all numbers typed by the user
+
+## OOP and Data Structure Concepts Demonstrated
 
 - Abstraction (abstract classes with pure virtual functions)
 - Inheritance and polymorphism (`virtual` / `override`)
 - Virtual destructors
-- Composition and association
-- Encapsulation (private/protected members, getters)
+- Composition, association and dependency
+- Encapsulation (private/protected members, getters and validated setters)
+- File handling (`ofstream`, CSV output, append mode)
+- `queue` (moving-average filter) and `vector` (alarm log)
 
 ## Project Status
 
 - [x] Stage 1: basic simulation (tank, sensor, pump, controller)
 - [x] UML class diagram
-- [X] Stage 2: sensor noise, `Plant` class, ASCII dashboard
-- [X] Stage 3: data filteration step (using queue) 
-- [X] Stage 4: menu (start, stop, set limits), file logging, alarm log (using vector)
+- [x] Stage 2: sensor noise, `Plant` class, ASCII dashboard
+- [x] Stage 3: data filtration step (using queue)
+- [x] Stage 4: menu, file logging, alarm log (using vector)
 
 ## Build and Run
 
-Requires a C++11 (or newer) compiler.
+Windows only (uses `conio.h` and `system("cls")`). Requires a C++11 (or newer) compiler such as MinGW g++. Use a console window at least 120 columns wide (or maximize it), so the dashboard is not wrapped.
 
-```bash
+```powershell
 g++ -std=c++11 main.cpp -o watertank
-./watertank
+.\watertank.exe
 ```
 
-On Windows, you can also build and run it in Code::Blocks or Dev-C++.
+You can also build and run it in Code::Blocks or Dev-C++. Alarms are saved in `log.csv` in the folder you run from.
+
+## Limitations
+
+- Tick numbers restart on every run and after a reset, so `log.csv` contains repeated tick numbers from different sessions.
+- The tank, inflow and noise are simple numeric models, not real physics.
 
 ## Author
 
-Misbah Kanwal , Mechatronics Engineer
+Misbah Kanwal, Mechatronics Engineer
