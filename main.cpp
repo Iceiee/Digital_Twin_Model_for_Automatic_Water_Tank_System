@@ -25,6 +25,10 @@ using namespace std;
 const int inflow = 6; //set water inflow to tank
 const double highAlarmTrigger = 90;
 const double lowAlarmTrigger = 10;
+const int defaultTankLevel = 55;
+const int defaultLowLimit = 15;
+const int defaultHighLimit = 80;
+const int defaultUsage = 2;
 
 class Tank{
     private:
@@ -140,7 +144,7 @@ class Controller{
             }
         }
         bool setLimits(double lo, double hi){
-            if(lo<=0 && hi>=100 && lo<hi){
+            if(lo>=0 && hi<=100 && lo<hi){
                 lowLimit = lo;
                 highLimit = hi;
                 return true;
@@ -287,7 +291,7 @@ class Plant{
         bool lowAlarmActive;
         bool highAlarmActive;
     public:
-        Plant() : tank(55), sensor(&tank), ctrl(15, 80), filter(4), usage(2), tick(0), lastReading(0), logger("log.csv"), lowAlarmActive(false), highAlarmActive(false) {
+        Plant() : tank(defaultTankLevel), sensor(&tank), ctrl(defaultLowLimit, defaultHighLimit), filter(4), usage(defaultUsage), tick(0), lastReading(0), logger("log.csv"), lowAlarmActive(false), highAlarmActive(false) {
             //everything is initialized in the initializer lisyt so no need for body me kuch krwana
         }
         void step(){
@@ -459,10 +463,10 @@ class Plant{
             cout<<endl;
         }
         void reset(){
-            tank.setLevel(55);
-            ctrl.setLimits(15, 80);
+            tank.setLevel(defaultTankLevel);
+            ctrl.setLimits(defaultLowLimit, defaultHighLimit);
             filter.clear();
-            usage = 2;
+            usage = defaultUsage;
             tick = 0;
             lastReading = 0;
             lowAlarmActive = false;
@@ -569,7 +573,7 @@ class Menu{
         }
         void waitForKey(){
             cout<<"\n\tPress ANY KEY to continue...";
-            getch();
+            _getch();
         }
     public:
         Menu(){
@@ -592,6 +596,7 @@ class Menu{
                     break;
                 case 4:
                     plant.showAlarms();
+                    waitForKey();
                     break;
                 case 5:
                     plant.reset();
@@ -600,6 +605,7 @@ class Menu{
                     break;
                 case 6:
                     cout<<"\n\tExiting now! Thank you for using my digital twin :)\n\n"<<endl;
+                    waitForKey();
                     return;
                 default:
                     cout<<"\n\tInvalid option! Please select from given options."<<endl;
@@ -611,7 +617,6 @@ class Menu{
 
 int main(){
     Menu menu;
-    menu.run();    
-//    system("pause");
+    menu.run();
     return 0;
 }
